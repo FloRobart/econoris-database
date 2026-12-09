@@ -116,6 +116,31 @@ ALTER TABLE public.loans ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
 
 
 --
+-- Name: notification_settings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.notification_settings (
+    user_id integer NOT NULL,
+    reminders_enabled boolean NOT NULL,
+    reminder_days smallint[] NOT NULL,
+    reminder_time time without time zone NOT NULL,
+    reminder_week_interval smallint NOT NULL,
+    reminder_week_anchor date NOT NULL,
+    month_end_enabled boolean NOT NULL,
+    month_end_days_before smallint NOT NULL,
+    time_zone character varying(64) NOT NULL,
+    last_reminder_sent_on date,
+    month_end_notified_month_start date,
+    month_end_checked_on date,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT check_notification_month_end_days_before CHECK (((month_end_days_before >= 5) AND (month_end_days_before <= 10))),
+    CONSTRAINT check_notification_reminder_days CHECK ((((cardinality(reminder_days) >= 1) AND (cardinality(reminder_days) <= 7)) AND (reminder_days <@ ARRAY[(1)::smallint, (2)::smallint, (3)::smallint, (4)::smallint, (5)::smallint, (6)::smallint, (7)::smallint]))),
+    CONSTRAINT check_notification_reminder_week_interval CHECK (((reminder_week_interval >= 1) AND (reminder_week_interval <= 4)))
+);
+
+
+--
 -- Name: operations; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -143,6 +168,35 @@ CREATE TABLE public.operations (
 
 ALTER TABLE public.operations ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
     SEQUENCE NAME public.operations_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: push_subscriptions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.push_subscriptions (
+    id integer NOT NULL,
+    user_id integer NOT NULL,
+    endpoint character varying(2048) NOT NULL,
+    p256dh_key character varying(255) NOT NULL,
+    auth_secret character varying(255) NOT NULL,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+
+--
+-- Name: push_subscriptions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.push_subscriptions ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.push_subscriptions_id_seq
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
@@ -276,11 +330,35 @@ ALTER TABLE ONLY public.loans
 
 
 --
+-- Name: notification_settings notification_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notification_settings
+    ADD CONSTRAINT notification_settings_pkey PRIMARY KEY (user_id);
+
+
+--
 -- Name: operations operations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.operations
     ADD CONSTRAINT operations_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: push_subscriptions push_subscriptions_endpoint_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.push_subscriptions
+    ADD CONSTRAINT push_subscriptions_endpoint_unique UNIQUE (endpoint);
+
+
+--
+-- Name: push_subscriptions push_subscriptions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.push_subscriptions
+    ADD CONSTRAINT push_subscriptions_pkey PRIMARY KEY (id);
 
 
 --
@@ -308,6 +386,20 @@ ALTER TABLE ONLY public.work_hours
 
 
 --
+-- Name: operations_user_id_levy_date_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX operations_user_id_levy_date_idx ON public.operations USING btree (user_id, levy_date);
+
+
+--
+-- Name: push_subscriptions_user_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX push_subscriptions_user_id_idx ON public.push_subscriptions USING btree (user_id);
+
+
+--
 -- Name: categories update_categories_updated_at; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -322,10 +414,24 @@ CREATE TRIGGER update_loans_updated_at BEFORE UPDATE ON public.loans FOR EACH RO
 
 
 --
+-- Name: notification_settings update_notification_settings_updated_at; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER update_notification_settings_updated_at BEFORE UPDATE ON public.notification_settings FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
+
+
+--
 -- Name: operations update_operations_updated_at; Type: TRIGGER; Schema: public; Owner: -
 --
 
 CREATE TRIGGER update_operations_updated_at BEFORE UPDATE ON public.operations FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
+
+
+--
+-- Name: push_subscriptions update_push_subscriptions_updated_at; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER update_push_subscriptions_updated_at BEFORE UPDATE ON public.push_subscriptions FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
 
 
 --
@@ -398,4 +504,7 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20261124234000'),
     ('20261124234100'),
     ('20261125100000'),
-    ('20261125120000');
+    ('20261125120000'),
+    ('20261128150000'),
+    ('20261209100000'),
+    ('20261209100100');
