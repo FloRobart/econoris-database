@@ -209,7 +209,7 @@ Déploiement :
     docker compose logs econoris-migrate econoris-api-role
     ```
 
-5. Déployer ensuite le serveur, depuis son propre dossier, avec `DB_USER=econoris_api` et le mot de passe de `secrets/api_db_password`.
+5. Déployer ensuite le serveur, depuis son propre dossier. Le fichier désigné par son `DB_URI_FILE` contient l'adresse de la base, avec le rôle `econoris_api` et le mot de passe de `secrets/api_db_password` : `postgresql://econoris_api:<mot de passe>@econoris-database:5432/<DB_NAME>`.
 
 S'il n'y a aucune migration en attente, `econoris-migrate` ne fait rien. On peut relancer `docker compose up -d` autant de fois que nécessaire.
 
